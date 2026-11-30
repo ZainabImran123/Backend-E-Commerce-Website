@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { apiRequest } from "../api.js";
+import { API_BASE_URL, apiRequest } from "../api.js";
 
 function getSafeUser(user) {
   return {
@@ -7,13 +7,11 @@ function getSafeUser(user) {
     username: user.username,
     email: user.email,
     role: user.role,
-    brandName: user.brandName || null,
   };
 }
 
 export default function AuthDialog({ isOpen, onClose, onSuccess }) {
   const [mode, setMode] = useState("login");
-  const [accountType, setAccountType] = useState("shopper");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -29,7 +27,6 @@ export default function AuthDialog({ isOpen, onClose, onSuccess }) {
     const password = String(formData.get("password") || "");
     const username = String(formData.get("username") || "").trim();
     const email = String(formData.get("email") || "").trim();
-    const brandName = String(formData.get("brandName") || "").trim();
 
     try {
       const data =
@@ -48,8 +45,6 @@ export default function AuthDialog({ isOpen, onClose, onSuccess }) {
                 username,
                 email,
                 password,
-                accountType,
-                ...(accountType === "brand" ? { brandName } : {}),
               }),
             });
 
@@ -63,7 +58,6 @@ export default function AuthDialog({ isOpen, onClose, onSuccess }) {
 
   function switchMode(nextMode) {
     setMode(nextMode);
-    setAccountType("shopper");
     setError("");
   }
 
@@ -105,29 +99,6 @@ export default function AuthDialog({ isOpen, onClose, onSuccess }) {
             </label>
           ) : (
             <>
-              <fieldset className="account-type-options">
-                <legend>Choose account type</legend>
-                <label>
-                  <input
-                    checked={accountType === "shopper"}
-                    name="accountType"
-                    onChange={() => setAccountType("shopper")}
-                    type="radio"
-                    value="shopper"
-                  />
-                  Shopper
-                </label>
-                <label>
-                  <input
-                    checked={accountType === "brand"}
-                    name="accountType"
-                    onChange={() => setAccountType("brand")}
-                    type="radio"
-                    value="brand"
-                  />
-                  Brand
-                </label>
-              </fieldset>
               <label>
                 Your name
                 <input autoComplete="username" name="username" required />
@@ -136,12 +107,6 @@ export default function AuthDialog({ isOpen, onClose, onSuccess }) {
                 Email address
                 <input autoComplete="email" name="email" type="email" required />
               </label>
-              {accountType === "brand" && (
-                <label>
-                  Brand name
-                  <input autoComplete="organization" name="brandName" required />
-                </label>
-              )}
             </>
           )}
           <label>
@@ -165,6 +130,15 @@ export default function AuthDialog({ isOpen, onClose, onSuccess }) {
               : mode === "login"
                 ? "Sign in"
                 : "Create account"}
+          </button>
+          <div className="auth-divider"><span>or</span></div>
+          <button
+            className="google-signin-button"
+            onClick={() => window.location.assign(`${API_BASE_URL}/api/auth/google`)}
+            type="button"
+          >
+            <span className="google-mark" aria-hidden="true">G</span>
+            Continue with Google
           </button>
         </form>
 

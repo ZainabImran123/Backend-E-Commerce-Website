@@ -20,7 +20,7 @@ export default function ProductGrid({ products, onAdd, user, onEdit, onDelete })
           key={product._id}
           product={product}
           onAdd={onAdd}
-          canManage={user?.role === "admin" && product.admin?._id === user.id}
+          canManage={user?.role === "admin"}
           onEdit={onEdit}
           onDelete={onDelete}
         />

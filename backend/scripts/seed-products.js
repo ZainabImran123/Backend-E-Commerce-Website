@@ -22,7 +22,7 @@ try {
   console.error("Could not seed products:", error.message);
   process.exitCode = 1;
 } finally {
-  if (process.env.MONGO_URI) {
+  if (process.env.MONGODB_URI || process.env.MONGO_URI) {
     await mongoose.disconnect();
   }
 }

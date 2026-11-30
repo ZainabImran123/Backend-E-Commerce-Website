@@ -1,10 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiRequest } from "../api.js";
 
 export default function AdminProductForm({ product, onSaved, onCancel }) {
+  const formRef = useRef(null);
   const [name, setName] = useState(product?.name || "");
   const [description, setDescription] = useState(product?.desc || "");
   const [price, setPrice] = useState(product?.price ?? "");
+  const [imageSource, setImageSource] = useState("file");
+  const [imageUrl, setImageUrl] = useState("");
   const [image, setImage] = useState(null);
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -13,6 +16,8 @@ export default function AdminProductForm({ product, onSaved, onCancel }) {
     setName(product?.name || "");
     setDescription(product?.desc || "");
     setPrice(product?.price ?? "");
+    setImageSource("file");
+    setImageUrl("");
     setImage(null);
     setError("");
   }, [product]);
@@ -20,8 +25,12 @@ export default function AdminProductForm({ product, onSaved, onCancel }) {
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
-    if (!product && !image) {
+    if (imageSource === "file" && !product && !image) {
       setError("Choose an image file for your product.");
+      return;
+    }
+    if (imageSource === "url" && !imageUrl.trim()) {
+      setError("Enter an image URL for your product.");
       return;
     }
     setIsSaving(true);
@@ -30,7 +39,8 @@ export default function AdminProductForm({ product, onSaved, onCancel }) {
     body.append("name", name.trim());
     body.append("desc", description.trim());
     body.append("price", String(price));
-    if (image) body.append("image", image);
+    if (imageSource === "file" && image) body.append("image", image);
+    if (imageSource === "url") body.append("imageUrl", imageUrl.trim());
 
     try {
       const data = await apiRequest(
@@ -45,8 +55,10 @@ export default function AdminProductForm({ product, onSaved, onCancel }) {
         setName("");
         setDescription("");
         setPrice("");
+        setImageSource("file");
+        setImageUrl("");
         setImage(null);
-        event.currentTarget.reset();
+        formRef.current?.reset();
       }
     } catch (requestError) {
       setError(requestError.message);
@@ -56,7 +68,7 @@ export default function AdminProductForm({ product, onSaved, onCancel }) {
   }
 
   return (
-    <form className="admin-product-form" onSubmit={handleSubmit}>
+    <form className="admin-product-form" onSubmit={handleSubmit} ref={formRef}>
       <div className="admin-form-heading">
         <div>
           <p className="eyebrow">{product ? "UPDATE LISTING" : "NEW LISTING"}</p>
@@ -100,14 +112,35 @@ export default function AdminProductForm({ product, onSaved, onCancel }) {
           />
         </label>
         <label>
-          Product image {product ? "(optional; leave blank to keep current image)" : ""}
-          <input
-            accept="image/*"
-            onChange={(event) => setImage(event.target.files?.[0] || null)}
-            required={!product}
-            type="file"
-          />
+          Product image method
+          <select onChange={(event) => setImageSource(event.target.value)} value={imageSource}>
+            <option value="file">Choose a file</option>
+            <option value="url">Use an image link</option>
+          </select>
         </label>
+        {imageSource === "file" ? (
+          <label>
+            Product image {product ? "(optional; leave blank to keep current image)" : ""}
+            <input
+              accept="image/*"
+              onChange={(event) => setImage(event.target.files?.[0] || null)}
+              required={!product}
+              type="file"
+            />
+          </label>
+        ) : (
+          <label>
+            Image URL
+            <input
+              maxLength="2048"
+              onChange={(event) => setImageUrl(event.target.value)}
+              placeholder="https://example.com/product.jpg"
+              required
+              type="url"
+              value={imageUrl}
+            />
+          </label>
+        )}
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       <button className="button button-dark admin-save-button" disabled={isSaving} type="submit">

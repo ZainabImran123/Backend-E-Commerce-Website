@@ -1,7 +1,7 @@
 import userModel from "../models/users.model.js";
 import jwt from "jsonwebtoken"
 import bcrypt from "bcryptjs"
-import { jwtSecret } from "../config/auth.js";
+import { adminEmail, jwtSecret } from "../config/auth.js";
 
 const sessionCookieOptions = {
     httpOnly: true,
@@ -21,9 +21,14 @@ function clearSessionCookie(res) {
 function setSessionCookie(res, user) {
     const token = jwt.sign({
         id: user._id,
+        email: user.email,
         role: user.role
     }, jwtSecret, { expiresIn: "7d" });
     res.cookie("token", token, sessionCookieOptions);
+}
+
+function getRoleForEmail(email) {
+    return email?.trim().toLowerCase() === adminEmail ? "admin" : "user";
 }
 
 function getSafeUser(user) {
@@ -31,7 +36,7 @@ function getSafeUser(user) {
         id: user._id,
         username: user.username,
         email: user.email,
-        role: user.role,
+        role: getRoleForEmail(user.email),
         brandName: user.brandName || null
     };
 }
@@ -40,16 +45,9 @@ async function registerUser(req, res) {
    try {
     const username = req.body.username?.trim();
     const email = req.body.email?.trim().toLowerCase();
-    const { password, accountType, brandName } = req.body;
-    const isBrandAccount = accountType === "brand";
-    if (accountType && !["shopper", "brand"].includes(accountType)) {
-        return res.status(400).json({ message: "Choose a valid account type" });
-    }
+    const { password } = req.body;
     if (!username || !email || !password) {
         return res.status(400).json({ message: "Username, email, and password are required" });
-    }
-    if (isBrandAccount && !brandName?.trim()) {
-        return res.status(400).json({ message: "Brand name is required for a brand account" });
     }
 
     const userAlreadyExists= await userModel.findOne({
@@ -71,8 +69,7 @@ async function registerUser(req, res) {
         username,
         email,
         password: hash,
-        role: isBrandAccount ? "admin" : "user",
-        ...(isBrandAccount ? { brandName: brandName.trim() } : {})
+        role: getRoleForEmail(email),
     })
     setSessionCookie(res, user);
 
@@ -90,12 +87,12 @@ async function registerUser(req, res) {
 async function loginUser(req, res) {
     const {username, email, password } = req.body;
     const login = String(username || email || "").trim();
-    const user = await userModel.findOne({
-        $or:[
-            {username: login},
-            {email: login.toLowerCase()}
-        ]
-    })
+    const escapedLogin = login.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const user = await userModel.findOne(
+        login.includes("@")
+            ? { email: login.toLowerCase() }
+            : { username: { $regex: `^${escapedLogin}$`, $options: "i" } }
+    )
 
     if(!user || !password){
         return res.status(404).json({
@@ -109,6 +106,11 @@ async function loginUser(req, res) {
         })
     }
 
+    const role = getRoleForEmail(user.email);
+    if (user.role !== role) {
+        user.role = role;
+        await user.save();
+    }
     setSessionCookie(res, user);
 
     res.status(200).json({
@@ -125,6 +127,11 @@ async function getCurrentUser(req, res) {
             clearSessionCookie(res);
             return res.status(401).json({ message: "Session expired. Please sign in again." });
         }
+        const role = getRoleForEmail(user.email);
+        if (user.role !== role) {
+            user.role = role;
+            await user.save();
+        }
         return res.status(200).json({ user: getSafeUser(user) });
     } catch (error) {
         console.error("Could not restore user session:", error);
@@ -137,4 +144,23 @@ function logoutUser(req, res) {
     return res.status(200).json({ message: "Signed out successfully" });
 }
 
-export { registerUser, loginUser, getCurrentUser, logoutUser };
+function completeGoogleLogin(req, res) {
+    setSessionCookie(res, req.user);
+    const defaultFrontendOrigin = "http://localhost:5173";
+    let frontendOrigin = defaultFrontendOrigin;
+
+    try {
+        const configuredOrigin = new URL(process.env.FRONTEND_ORIGIN || defaultFrontendOrigin);
+        if (configuredOrigin.protocol === "http:" || configuredOrigin.protocol === "https:") {
+            frontendOrigin = configuredOrigin.origin;
+        }
+    } catch {
+        // Use the local frontend URL when the configured URL is malformed.
+    }
+
+    const redirectUrl = new URL("/", frontendOrigin);
+    redirectUrl.searchParams.set("oauth", "success");
+    return res.redirect(redirectUrl.toString());
+}
+
+export { registerUser, loginUser, getCurrentUser, logoutUser, completeGoogleLogin };

@@ -31,7 +31,7 @@ export default function App() {
   const [updatingProductId, setUpdatingProductId] = useState(null);
   const [editingProduct, setEditingProduct] = useState(null);
   const [notice, setNotice] = useState(null);
-  const brandDashboardRef = useRef(null);
+  const adminDashboardRef = useRef(null);
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -44,6 +44,23 @@ export default function App() {
 
   useEffect(() => {
     let isActive = true;
+    const oauthParams = new URLSearchParams(window.location.search);
+    const oauthResult = oauthParams.get("oauth");
+    const oauthError = oauthParams.get("oauthError");
+    if (oauthResult === "success") {
+      setNotice({ type: "success", text: "You’re signed in with Google." });
+    } else if (oauthError === "not-configured") {
+      setNotice({
+        type: "error",
+        text: "Google sign-in needs GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and OAUTH_SESSION_SECRET in backend/.env. Add http://localhost:5000/api/auth/google/callback as the Google OAuth redirect URI, then restart the backend.",
+      });
+    } else if (oauthError) {
+      setNotice({ type: "error", text: "Google sign-in failed. Please try again or sign in with your password." });
+    }
+    if (oauthResult || oauthError) {
+      window.history.replaceState({}, "", `${window.location.pathname}${window.location.hash}`);
+    }
+
     apiRequest("/api/auth/me")
       .then((data) => {
         if (isActive) setUser(data.user);
@@ -80,7 +97,7 @@ export default function App() {
 
   useEffect(() => {
     if (editingProduct) {
-      brandDashboardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      adminDashboardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     }
   }, [editingProduct]);
 
@@ -109,7 +126,7 @@ export default function App() {
       })
       .catch((error) => {
         if (!isActive) return;
-        setUser(null);
+        if (error.status === 401) setUser(null);
         setNotice({ type: "error", text: error.message });
       });
     return () => {
@@ -298,13 +315,13 @@ export default function App() {
         {user?.role === "admin" && (
           <section
             className="brand-dashboard"
-            aria-labelledby="brand-dashboard-title"
-            ref={brandDashboardRef}
+            aria-labelledby="admin-dashboard-title"
+            ref={adminDashboardRef}
           >
             <div className="brand-dashboard-heading">
-              <p className="eyebrow">BRAND STUDIO</p>
-              <h2 id="brand-dashboard-title">Welcome, {user.brandName || user.username}</h2>
-              <p>Add products to your storefront and manage your own listings.</p>
+              <p className="eyebrow">ADMIN STUDIO</p>
+              <h2 id="admin-dashboard-title">Welcome, {user.username}</h2>
+              <p>Add products to your storefront and manage all listings.</p>
             </div>
             <AdminProductForm
               key={editingProduct?._id || "new-product"}

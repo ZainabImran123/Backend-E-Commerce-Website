@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
-import { jwtSecret } from "../config/auth.js";
+import userModel from "../models/users.model.js";
+import { adminEmail, jwtSecret } from "../config/auth.js";
 
 export function authenticateToken(req,res,next){
     const token = req.cookies.token;
@@ -19,11 +20,18 @@ export function authenticateToken(req,res,next){
     }
 
 }
-export function requireAdmin(req,res,next){
-    if( req.user.role !== "admin"){
-        return res.status(403).json({
-            message:"Forbidden"
-        })
+export async function requireAdmin(req,res,next){
+    try {
+        const user = await userModel.findById(req.user.id).select("email role");
+        if (
+            !user ||
+            user.email?.trim().toLowerCase() !== adminEmail ||
+            user.role !== "admin"
+        ) {
+            return res.status(403).json({ message:"Forbidden" });
+        }
+        return next();
+    } catch (error) {
+        return next(error);
     }
-    next()
 }

@@ -625,7 +625,8 @@ button {
 }
 
 .admin-form-fields input,
-.admin-form-fields textarea {
+.admin-form-fields textarea,
+.admin-form-fields select {
   width: 100%;
   min-width: 0;
   min-height: 42px;
@@ -640,7 +641,8 @@ button {
 }
 
 .admin-form-fields input:focus,
-.admin-form-fields textarea:focus {
+.admin-form-fields textarea:focus,
+.admin-form-fields select:focus {
   border-color: var(--olive);
 }
 
@@ -1200,41 +1202,6 @@ button {
   font-size: 10px;
 }
 
-.account-type-options {
-  display: flex;
-  gap: 18px;
-  margin: 0;
-  border: 1px solid var(--line);
-  padding: 12px;
-}
-
-.account-type-options legend {
-  padding: 0 5px;
-  color: var(--muted-strong);
-  font-size: 10px;
-}
-
-.auth-form .account-type-options label {
-  flex-direction: row;
-  align-items: center;
-  gap: 7px;
-  cursor: pointer;
-}
-
-.auth-form .account-type-options input[type="radio"] {
-  width: 14px;
-  min-height: 14px;
-  margin: 0;
-  accent-color: var(--olive);
-}
-
-.brand-signup-note {
-  margin: -7px 0 0;
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 1.6;
-}
-
 .auth-form input {
   width: 100%;
   min-height: 43px;
@@ -1261,6 +1228,46 @@ button {
 .auth-submit {
   width: 100%;
   margin-top: 3px;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  height: 1px;
+  flex: 1;
+  background: var(--line);
+  content: "";
+}
+
+.google-signin-button {
+  display: flex;
+  min-height: 43px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid var(--field-border);
+  border-radius: 0;
+  background: var(--field-bg);
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+}
+
+.google-signin-button:hover {
+  border-color: var(--olive);
+}
+
+.google-mark {
+  font-size: 17px;
+  font-weight: 700;
 }
 
 .auth-switch {
