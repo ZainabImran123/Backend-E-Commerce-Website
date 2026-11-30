@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Swal from "sweetalert2";
 import { API_BASE_URL, apiRequest } from "../api.js";
 
 function getSafeUser(user) {
@@ -12,14 +13,12 @@ function getSafeUser(user) {
 
 export default function AuthDialog({ isOpen, onClose, onSuccess }) {
   const [mode, setMode] = useState("login");
-  const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!isOpen) return null;
 
   async function handleSubmit(event) {
     event.preventDefault();
-    setError("");
     setIsSubmitting(true);
 
     const formData = new FormData(event.currentTarget);
@@ -48,9 +47,13 @@ export default function AuthDialog({ isOpen, onClose, onSuccess }) {
               }),
             });
 
-      onSuccess(getSafeUser(data.user));
+      onSuccess(getSafeUser(data.user), mode);
     } catch (requestError) {
-      setError(requestError.message);
+      await Swal.fire({
+        icon: "error",
+        title: mode === "login" ? "Sign in failed" : "Account creation failed",
+        text: requestError.message,
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -58,7 +61,6 @@ export default function AuthDialog({ isOpen, onClose, onSuccess }) {
 
   function switchMode(nextMode) {
     setMode(nextMode);
-    setError("");
   }
 
   return (
@@ -119,11 +121,6 @@ export default function AuthDialog({ isOpen, onClose, onSuccess }) {
               required
             />
           </label>
-          {error && (
-            <p className="form-error" role="alert">
-              {error}
-            </p>
-          )}
           <button className="button button-dark auth-submit" disabled={isSubmitting} type="submit">
             {isSubmitting
               ? "One moment…"

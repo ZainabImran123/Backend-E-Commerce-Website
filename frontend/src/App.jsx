@@ -48,14 +48,24 @@ export default function App() {
     const oauthResult = oauthParams.get("oauth");
     const oauthError = oauthParams.get("oauthError");
     if (oauthResult === "success") {
-      setNotice({ type: "success", text: "You’re signed in with Google." });
+      void Swal.fire({
+        icon: "success",
+        title: "Signed in with Google",
+        text: "Good to have you here.",
+        confirmButtonColor: "#687258",
+      });
     } else if (oauthError === "not-configured") {
-      setNotice({
-        type: "error",
-        text: "Google sign-in needs GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and OAUTH_SESSION_SECRET in backend/.env. Add http://localhost:5000/api/auth/google/callback as the Google OAuth redirect URI, then restart the backend.",
+      void Swal.fire({
+        icon: "error",
+        title: "Google sign-in is not configured",
+        text: "Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and OAUTH_SESSION_SECRET in backend/.env. Add http://localhost:5000/api/auth/google/callback as the Google OAuth redirect URI, then restart the backend.",
       });
     } else if (oauthError) {
-      setNotice({ type: "error", text: "Google sign-in failed. Please try again or sign in with your password." });
+      void Swal.fire({
+        icon: "error",
+        title: "Google sign-in failed",
+        text: "Please try again or sign in with your password.",
+      });
     }
     if (oauthResult || oauthError) {
       window.history.replaceState({}, "", `${window.location.pathname}${window.location.hash}`);
@@ -237,10 +247,15 @@ export default function App() {
     }
   }
 
-  function handleAuthSuccess(signedInUser) {
+  function handleAuthSuccess(signedInUser, mode) {
     setUser(signedInUser);
     setIsAuthOpen(false);
-    setNotice({ type: "success", text: `Good to have you, ${signedInUser.username}.` });
+    void Swal.fire({
+      icon: "success",
+      title: mode === "register" ? "Account created" : "Welcome back",
+      text: `Good to have you, ${signedInUser.username}.`,
+      confirmButtonColor: "#687258",
+    });
     if (products.length === 0) {
       apiRequest("/api/product")
         .then((data) => setProducts(data.products || []))
@@ -253,9 +268,18 @@ export default function App() {
       await apiRequest("/api/auth/logout", { method: "POST" });
       setUser(null);
       setIsCartOpen(false);
-      setNotice({ type: "success", text: "You’ve been signed out." });
+      await Swal.fire({
+        icon: "success",
+        title: "Signed out",
+        text: "You’ve been signed out successfully.",
+        confirmButtonColor: "#687258",
+      });
     } catch (error) {
-      setNotice({ type: "error", text: error.message });
+      await Swal.fire({
+        icon: "error",
+        title: "Sign out failed",
+        text: error.message,
+      });
     }
   }
 

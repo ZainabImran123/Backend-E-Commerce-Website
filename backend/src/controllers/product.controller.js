@@ -1,7 +1,6 @@
 import mongoose from "mongoose";
 import productModel from "../models/products.model.js";
 import userModel from "../models/users.model.js";
-import { seedDemoProducts } from "../data/demo-products.js";
 
 const supportedImageTypes = new Set([
     "image/avif",
@@ -81,11 +80,6 @@ async function createProduct(req, res) {
 
 async function getProducts(req,res){
     try {
-        if (!(await productModel.exists({}))) {
-            const firstUser = await userModel.findOne().sort({ _id: 1 });
-            if (firstUser) await seedDemoProducts(firstUser._id);
-        }
-
         const products = await productModel.find().sort({ _id: -1 }).populate("admin","username email brandName")
         res.status(200).json({
             message:"Products fetched sucessfully",
